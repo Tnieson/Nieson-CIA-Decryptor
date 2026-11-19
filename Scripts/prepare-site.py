@@ -37,7 +37,7 @@ def prepare_site(distribution, output, site_url):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", "nickesc/cia-decrypter-ios"))
-    parser.add_argument("--site-url", default=os.environ.get("SITE_URL", "https://nickesc.io/cia-decrypter-ios"))
+    parser.add_argument("--site-url", default=os.environ.get("SITE_URL", "https://cia-decrypter.batcomputer.xyz"))
     parser.add_argument("--output", type=Path, default=Path("homepage/static"))
     args = parser.parse_args()
     tag = subprocess.check_output([
