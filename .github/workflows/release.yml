@@ -51,12 +51,11 @@ jobs:
   release:
     name: Build and publish IPA
     needs: [version, test]
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 25
     permissions:
       contents: write
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
       RELEASE_TAG: ${{ needs.version.outputs.tag }}
       RELEASE_REF: ${{ needs.version.outputs.ref }}
     steps:
@@ -64,6 +63,10 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.ref }}
           persist-credentials: false
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build unsigned device IPA
