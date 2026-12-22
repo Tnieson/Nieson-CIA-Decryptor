@@ -10,6 +10,11 @@ name: Release
         description: Optional existing version tag; leave blank to release the selected ref's app version
         required: false
         type: string
+      publish_website:
+        description: Also publish the optional AltStore source website
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -39,20 +44,14 @@ jobs:
         run: |
           version="$(ruby -ryaml -e 'puts YAML.load_file("project.yml").fetch("settings").fetch("base").fetch("MARKETING_VERSION")')"
           bash Scripts/check-release.sh "$version"
-          printf 'ref=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-  test:
-    needs: version
-    if: needs.version.outputs.publish == 'true'
-    uses: ./.github/workflows/test.yml
-    with:
-      ref: ${{ needs.version.outputs.ref }}
+          printf 'ref=%s\\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   release:
-    name: Build and publish IPA
-    needs: [version, test]
+    name: Test and build unsigned IPA
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 45
     permissions:
       contents: write
     env:
@@ -67,6 +66,18 @@ jobs:
         run: |
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          swift --version
+      - name: Test conversion and recovery
+        run: swift test
+      - name: Test release metadata
+        run: python3 -m unittest discover -s Tests/Python
+      - name: Check packaging script
+        run: bash -n Scripts/build-ipa.sh
+      - name: Build for iOS Simulator
+        run: >-
+          xcodebuild -quiet -project CIADecrypter.xcodeproj -scheme CIADecrypter
+          -configuration Debug -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Build unsigned device IPA
@@ -97,6 +108,7 @@ jobs:
   website:
     name: Publish AltStore source and website
     needs: release
+    if: inputs.publish_website == true
     permissions:
       contents: read
       pages: write
