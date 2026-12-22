@@ -44,13 +44,13 @@ jobs:
         run: |
           version="$(ruby -ryaml -e 'puts YAML.load_file("project.yml").fetch("settings").fetch("base").fetch("MARKETING_VERSION")')"
           bash Scripts/check-release.sh "$version"
-          printf 'ref=%s\\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          printf 'ref=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   release:
     name: Test and build unsigned IPA
     needs: version
     if: needs.version.outputs.publish == 'true'
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: write
@@ -62,8 +62,10 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.ref }}
           persist-credentials: false
-      - name: Show toolchain
+      - name: Select Xcode 26.6
         run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          xcode-select -p
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
           swift --version
