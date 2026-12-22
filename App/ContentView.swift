@@ -54,7 +54,7 @@ struct ContentView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { actions }
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.ciaArchive], allowsMultipleSelection: true) { result in
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
                 switch result {
                 case .success(let urls): store.add(urls)
                 case .failure(let error): store.alert = "Files could not be opened. \(error.localizedDescription)"
